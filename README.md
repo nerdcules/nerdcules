@@ -188,6 +188,10 @@ when a build or an install needs a package you don't have. How each app installs
 sankofa run from a clone of your own (its command a link into a git checkout, as its `./install.sh`
 run from the clone leaves it) is left alone: `nerdcules-update` says to `git pull` there instead. o-rdp, Snoopy, Ward and Imbizo
 installed with their own `bin/install` are ordinary packages, and an update replaces them.
+A package that was renamed lists its earlier names under `formerly` in `apps.json` (Snoopy's
+`snoopy`, now `snoopy-phone`; Ward's `ward`, now `nerdcules-ward`, because the AUR has an unrelated
+`ward` that yay installed over it). Whatever is installed under an earlier name is offered the
+update whatever its version says, since it may not be the app at all.
 Fathom always updates the clone it was installed from, as `fathom-update` does.
 CodeGraph keeps one version in `~/.codegraph/bin`; its install script stops when an assistant session
 is running `codegraph-mcp` from there, so close those sessions first. It does not update the VS Code

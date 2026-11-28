@@ -29,8 +29,11 @@
   "ward": {
     "repo": "https://github.com/nerdcules/ward.git",
     "kind": "makepkg",
-    "package": "ward",
-    "pkgbuild": "pkgbuild"
+    "package": "nerdcules-ward",
+    "pkgbuild": "pkgbuild",
+    "formerly": [
+      "ward"
+    ]
   },
   "codegraph": {
     "repo": "https://github.com/nerdcules/CodeGraph.git",

@@ -315,6 +315,11 @@ class Makepkg:
         if installed is None:
             result["note"] = "not installed"
             result["available"] = True
+        elif formerly:
+            # What is installed under the earlier name may not be this app at
+            # all (Ward's was replaced by an unrelated AUR package), so its
+            # version is no guide: installing under the new name is the update.
+            result["available"] = True
         elif channel == "main":
             result["available"] = not last or last.get("commit") != commit
         else:

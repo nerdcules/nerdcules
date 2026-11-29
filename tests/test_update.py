@@ -223,6 +223,23 @@ class MakepkgApp(Base):
         self.assertFalse(r["available"])
         self.assertIn("no stable release yet", r["note"])
 
+    def test_installed_under_its_earlier_name_is_offered_whatever_that_version_says(self):
+        # Ward's case: the package named ward was replaced by an unrelated AUR
+        # package of that name at 0.4.2, so the version installed under the
+        # earlier name says nothing about this app's version.
+        self.register(kind="makepkg", package="demo", pkgbuild="pkgbuild", formerly=["olddemo"])
+        os.makedirs(self.env["FAKE_DB"], exist_ok=True)
+        with open(os.path.join(self.env["FAKE_DB"], "olddemo"), "w") as f:
+            f.write("0.4.2\n")
+        r = self.checked()
+        self.assertEqual((r["installed"], r["target"], r["available"]), ("0.4.2", "v0.1.0", True))
+        self.assertIn("installed as olddemo", r["note"])
+
+        self.ok("apply", "demo")
+        self.assertEqual(self.calls_made(), ["-U demo-0.1.0-1-any.pkg.tar.zst"])
+        r = self.checked()
+        self.assertEqual((r["installed"], r["available"], r["note"]), ("0.1.0", False, None))
+
 
 class TarballApp(Base):
     def make_release(self, tag):

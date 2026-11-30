@@ -32,8 +32,9 @@ How each app installs is in apps.json next to this program's folder:
                    an Arch package (pkgver set from the tag), installed with
                    sudo pacman -U; every package built is kept, so rollback
                    reinstalls the earlier one without building
-  fathom-update    Fathom's own updater does the work; its channel names are
-                   releases, prereleases and main
+  fathom-update    the app's own updater does the work: Fathom's fathom-update,
+                   or a command that answers as it does (Halo's halo); its
+                   channel names are releases, prereleases and main
   release-tarball  the GitHub release asset for the tag, unpacked into the
                    app's folder beside the earlier ones, "current" pointed at
                    it and its install.sh run

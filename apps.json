@@ -52,5 +52,10 @@
     "kind": "makepkg",
     "package": "imbizo",
     "pkgbuild": "pkgbuild"
+  },
+  "halo": {
+    "repo": "https://github.com/nerdcules/omarchy-halo.git",
+    "kind": "fathom-update",
+    "command": "halo"
   }
 }

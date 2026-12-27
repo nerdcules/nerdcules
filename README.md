@@ -16,6 +16,7 @@ A directory of my public projects: tools for AI coding assistants, and desktop a
 | [o-rdp](#o-rdp) | Finds the PCs with Remote Desktop on your network and connects to them | C++ / Qt Quick | – |
 | [Snoopy](#snoopy) | What each app on a connected Android phone reads, and where it connects | C++ / Qt Quick | – |
 | [Ward](#ward) | Which published CVEs affect this machine, and which of them matter here | C++ / Qt Quick | [![release](https://img.shields.io/github/v/release/nerdcules/ward?include_prereleases&label=)](https://github.com/nerdcules/ward/releases) |
+| [Tulia](#tulia) | A calm Android launcher for the Pixel 8 Pro, in three themes, with an optional Claude layer | Kotlin / Compose | – |
 
 Keeping them up to date, with pre-releases to test and a way back: [Updates](#updates).
 
@@ -152,10 +153,33 @@ you; fixes run in a terminal only after you confirm.
 
 ![Ward listing the packages a CVE matches, with triage's verdicts (made-up data)](images/ward.png)
 
+## Tulia
+
+**[github.com/nerdcules/tulia](https://github.com/nerdcules/tulia)**  
+Idea: mine · Written by: Claude, in Claude Code · 316 of 425 commits co-authored by Claude (counted 21 Dec 2026)
+
+*Tulia* (Swahili): "be calm, settle down." A minimalist Android home-screen launcher for the Pixel 8
+Pro, in Kotlin and Jetpack Compose, with three bundled themes: Void (OLED black), Aurora (glass)
+and Paper (warm serif). It groups notifications by type, shows Android's Private Space, and with
+your own Claude key builds new home-screen pages on request from a fixed catalog of blocks; no code
+is ever downloaded. Pre-releases are published as APKs on its releases page, and
+`nerdcules-update` installs them on the phone over adb (channel `prerelease`; see [Updates](#updates)).
+
+<table><tr>
+<td width="33%"><img src="images/tulia-home-void.png" alt="Tulia's Home in Void: a black screen with the clock, pinned apps as words and a "next" box"></td>
+<td width="33%"><img src="images/tulia-home-aurora.png" alt="Tulia's Home in Aurora: drifting violet and teal light behind glass pills"></td>
+<td width="33%"><img src="images/tulia-home-paper.png" alt="Tulia's Home in Paper: a warm page in serif type with a handwritten next-up note"></td>
+</tr><tr>
+<td>Void</td><td>Aurora</td><td>Paper</td>
+</tr></table>
+
+*Home in each theme, from Tulia's screenshot tests (sample data).*
+
 ## Updates
 
 `nerdcules-update` updates the apps above that run on this computer (o-rdp, Snoopy, Ward, Fathom,
-sankofa and CodeGraph), Imbizo and Halo, from their own repositories, and goes back when an update doesn't work out.
+sankofa and CodeGraph), Imbizo and Halo, and Tulia on the phone connected over adb, from their own
+repositories, and goes back when an update doesn't work out.
 `bin/install-update` links it into `~/.local/bin`.
 
 ```bash
@@ -174,7 +198,8 @@ tagged; **main** follows every commit. A pre-release published on GitHub is mark
 (`gh release create v1.2.0-rc.1 --prerelease`), so GitHub's "latest" is never a pre-release.
 
 Nothing runs on its own. What goes online: `git` to each app's own GitHub repository (check,
-versions, apply, install), sankofa's and CodeGraph's release downloads from GitHub, and pacman to your mirrors
+versions, apply, install), sankofa's and CodeGraph's release downloads from GitHub, Tulia's APKs
+through `gh` (its repository is private, so the download needs gh's sign-in), and pacman to your mirrors
 when a build or an install needs a package you don't have. How each app installs is in
 [apps.json](apps.json):
 
@@ -183,6 +208,7 @@ when a build or an install needs a package you don't have. How each app installs
 | `makepkg` | o-rdp, Snoopy, Ward, Imbizo | clones the repo into `~/.local/share/nerdcules-update/<app>/src`, builds the tag's Arch package with `pkgver` set from the tag (`v0.2.0-rc.1` becomes `0.2.0rc.1`, which pacman puts before `0.2.0`; `main` becomes `0.1.0.r5.gabc1234`), installs it with `sudo pacman -U` | reinstalls the earlier package, kept next to the clone, without building |
 | `fathom-update` | Fathom, Halo | the app's own updater (`fathom-update`; Halo's `halo` answers the same commands); its channels are `releases`, `prereleases`, `main` | `fathom-update rollback`, `halo rollback` |
 | `release-tarball` | sankofa | downloads the tag's release tarball, unpacks it beside the earlier ones in `~/.local/share/sankofa`, points `current` at it and runs its `install.sh` | points `current` back and runs that version's `install.sh` |
+| `adb-apk` | Tulia | downloads the tag's release APK (with `gh release download` for a GitHub repository), keeps it in `~/.local/share/nerdcules-update/<app>/`, and installs it on the phone adb sees (`ANDROID_SERIAL` picks one when there are several) with `adb install -r`, which replaces the app and keeps its data; the phone's `versionName` says what is installed. Releases only, no `main` channel. It never uninstalls: an APK signed with another key than the installed app is refused, and the app is left as it was | reinstalls the kept earlier APK with `adb install -r -d` (a debug build may go back a version), without downloading |
 | `install-script` | CodeGraph | downloads the app's own install script at the tag and runs it with the tag (`install.sh --version v1.6.0 --yes --no-vscode`); the app's `VERSION` file (`~/.codegraph/bin/VERSION`) says what is installed | runs the earlier tag's install script again, so it downloads that release again |
 
 sankofa run from a clone of your own (its command a link into a git checkout, as its `./install.sh`

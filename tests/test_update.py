@@ -355,6 +355,164 @@ class InstallScriptApp(Base):
         self.assertIn("no earlier version", r.stderr)
 
 
+# A stand-in adb for one or more phones. An "APK" is a line: package versionCode versionName key. A phone
+# keeps one such line per package, refuses an APK signed with another key and an older versionCode without
+# -d, as Android does, and every install or other command is recorded with the serial it was sent to.
+FAKE_ADB = """#!/bin/sh
+serial=""
+if [ "$1" = -s ]; then serial="$2"; shift 2; fi
+case "$1" in
+  devices) echo "List of devices attached"; printf '%b' "$FAKE_DEVICES"; echo ;;
+  shell)
+    f="$FAKE_PHONE/$serial/$4"
+    [ "$2 $3" = "dumpsys package" ] || exit 2
+    [ -f "$f" ] || { echo "Unable to find package: $4"; exit 0; }
+    read code ver key < "$f"
+    echo "    versionCode=$code minSdk=35 targetSdk=36"; echo "    versionName=$ver" ;;
+  install)
+    shift; flags=""; down=no
+    while [ "${1#-}" != "$1" ]; do flags="$flags $1"; [ "$1" = -d ] && down=yes; shift; done
+    echo "$serial install$flags $(basename "$1")" >> "$CALLS"
+    read pkg code ver key < "$1"
+    f="$FAKE_PHONE/$serial/$pkg"
+    if [ -f "$f" ]; then
+      read ocode over okey < "$f"
+      if [ "$okey" != "$key" ]; then
+        echo "adb: failed to install $1: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package $pkg signatures do not match newer version; ignoring!]" >&2
+        exit 1
+      fi
+      if [ "$code" -lt "$ocode" ] && [ $down = no ]; then
+        echo "adb: failed to install $1: Failure [INSTALL_FAILED_VERSION_DOWNGRADE]" >&2; exit 1
+      fi
+    fi
+    mkdir -p "$FAKE_PHONE/$serial"; echo "$code $ver $key" > "$f"
+    echo "Performing Streamed Install"; echo "Success" ;;
+  *) echo "$serial $*" >> "$CALLS"; exit 2 ;;
+esac
+"""
+
+
+class AdbApkApp(Base):
+    """An Android app: its release APK, served from file://, installed on the phone with a stand-in adb."""
+
+    def make_apk(self, tag, code, key="debug"):
+        folder = os.path.join(self.tmp, "assets", tag)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, f"demo-{tag[1:]}.apk"), "w") as f:
+            f.write(f"dev.demo {code} {tag[1:]} {key}\n")
+
+    def phone(self, serial, code, version, key="debug"):
+        os.makedirs(os.path.join(self.tmp, "phone", serial), exist_ok=True)
+        with open(os.path.join(self.tmp, "phone", serial, "dev.demo"), "w") as f:
+            f.write(f"{code} {version} {key}\n")
+
+    def setUp(self):
+        super().setUp()
+        adb = os.path.join(self.tmp, "fake-adb")
+        with open(adb, "w") as f:
+            f.write(FAKE_ADB)
+        os.chmod(adb, 0o755)
+        self.env.update(NERDCULES_UPDATE_ADB=adb, FAKE_PHONE=os.path.join(self.tmp, "phone"),
+                        FAKE_DEVICES="pixel\\tdevice\\n")
+        self.env.pop("ANDROID_SERIAL", None)
+        self.write("README", "one\n")
+        self.commit("first", tag="v1.0.0")
+        self.write("README", "two\n")
+        self.commit("try", tag="v1.1.0-rc.1")
+        self.make_apk("v1.0.0", 10)
+        self.make_apk("v1.1.0-rc.1", 11)
+        self.register(kind="adb-apk", package="dev.demo",
+                      asset="file://" + self.tmp + "/assets/{tag}/demo-{version}.apk")
+
+    def test_apply_prerelease_and_rollback_replace_the_app_and_keep_its_data(self):
+        self.phone("pixel", 9, "0.9.0")  # installed before nerdcules-update knew it
+        r = self.checked()
+        self.assertEqual((r["installed"], r["target"], r["available"]), ("0.9.0", "v1.0.0", True))
+        self.ok("apply", "demo")
+        self.ok("channel", "demo", "prerelease")
+        self.ok("apply", "demo")
+        self.assertEqual(self.checked()["installed"], "1.1.0-rc.1")
+        self.ok("rollback", "demo")
+        self.assertEqual(self.checked()["installed"], "1.0.0")
+        # -r replaces the app and keeps its data; -d only to go back; never an uninstall.
+        self.assertEqual(self.calls_made(), ["pixel install -r demo-1.0.0.apk",
+                                             "pixel install -r demo-1.1.0-rc.1.apk",
+                                             "pixel install -r -d demo-1.0.0.apk"])
+        self.assertEqual(self.ok("versions", "demo").splitlines()[2],
+                         "Kept here: demo-1.0.0.apk, demo-1.1.0-rc.1.apk")
+
+    def test_rollback_uses_the_kept_apk_without_downloading(self):
+        self.ok("install", "demo", "v1.0.0")
+        self.ok("install", "demo", "v1.1.0-rc.1")
+        shutil.rmtree(os.path.join(self.tmp, "assets"))
+        self.ok("rollback", "demo")
+        self.assertEqual(self.checked()["installed"], "1.0.0")
+
+    def test_a_private_repositorys_apk_comes_through_gh(self):
+        # A private repository's release asset needs a sign-in, which gh has; a stand-in gh copies the file.
+        gh = os.path.join(self.tmp, "fake-gh")
+        with open(gh, "w") as f:
+            f.write('#!/bin/sh\necho "gh $*" >> "$CALLS"\n'
+                    '[ "$1 $2" = "release download" ] || exit 2\n'
+                    f'cp "{self.tmp}/assets/$3/$7" "$9"\n')
+        os.chmod(gh, 0o755)
+        self.env["NERDCULES_UPDATE_GH"] = gh
+        self.register(kind="adb-apk", package="dev.demo",
+                      asset="https://github.com/someone/demo/releases/download/{tag}/demo-{version}.apk")
+        self.ok("install", "demo", "v1.0.0")
+        self.assertEqual(self.checked()["installed"], "1.0.0")
+        kept = os.path.join(self.home, ".local", "share", "nerdcules-update", "demo", "demo-1.0.0.apk")
+        self.assertEqual(self.calls_made(), [
+            f"gh release download v1.0.0 -R someone/demo -p demo-1.0.0.apk -O {kept}.part",
+            "pixel install -r demo-1.0.0.apk"])
+
+    def test_no_phone_or_several_say_so(self):
+        self.env["FAKE_DEVICES"] = ""
+        r = self.checked()
+        self.assertEqual((r["installed"], r["target"], r["available"]), (None, "v1.0.0", False))
+        self.assertIn("no phone connected", r["note"])
+        self.assertIn("newest v1.0.0", self.ok("check"))
+        r = self.update("install", "demo", "v1.0.0")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no phone connected", r.stderr)
+        self.env["FAKE_DEVICES"] = "pixel\\tdevice\\nother\\tdevice\\n"
+        r = self.update("install", "demo", "v1.0.0")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ANDROID_SERIAL", r.stderr)
+        self.env["ANDROID_SERIAL"] = "other"
+        self.ok("install", "demo", "v1.0.0")
+        self.assertEqual(self.calls_made(), ["other install -r demo-1.0.0.apk"])
+
+    def test_a_phone_not_yet_allowed_says_to_allow_it(self):
+        self.env["FAKE_DEVICES"] = "pixel\\tunauthorized\\n"
+        r = self.update("install", "demo", "v1.0.0")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("allow", r.stderr)
+
+    def test_an_app_signed_with_another_key_is_left_as_it_is(self):
+        self.phone("pixel", 9, "0.9.0", key="someone-else")
+        r = self.update("install", "demo", "v1.0.0")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("different key", r.stderr)
+        self.assertIn("won't uninstall", r.stderr)
+        self.assertEqual(self.calls_made(), ["pixel install -r demo-1.0.0.apk"])
+        self.assertEqual(self.checked()["installed"], "0.9.0")
+
+    def test_main_an_unknown_tag_and_nothing_to_roll_back_say_so(self):
+        self.ok("channel", "demo", "main")
+        self.assertIn("releases only", self.checked()["note"])
+        r = self.update("install", "demo", "main")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("releases only", r.stderr)
+        r = self.update("install", "demo", "v2.0.0")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no tag v2.0.0", r.stderr)
+        r = self.update("rollback", "demo")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no earlier version", r.stderr)
+        self.assertEqual(self.calls_made(), [])
+
+
 class FathomApp(Base):
     def test_its_own_updater_does_the_work_with_its_channel_names(self):
         bin_dir = os.path.join(self.tmp, "bin")

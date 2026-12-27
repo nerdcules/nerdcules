@@ -14,3 +14,6 @@ o-rdp.png                    o-rdp       docs/screenshot.png
 snoopy.png                   snoopy      docs/screenshot.png
 snoopy-watch.png             snoopy      docs/watch.png
 ward.png                     ward        docs/ward.png
+tulia-home-void.png          tulia       feature/home/src/test/snapshots/home_void_1x.png
+tulia-home-aurora.png        tulia       feature/home/src/test/snapshots/home_aurora_1x.png
+tulia-home-paper.png         tulia       feature/home/src/test/snapshots/home_paper_1x.png

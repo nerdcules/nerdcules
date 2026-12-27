@@ -22,8 +22,8 @@ it, and go back.
   --json prints check, versions and apps as JSON.
 
 Nothing runs on its own. check, apply, install and versions go online to
-each app's own git repository (and, for an app that ships release tarballs
-or installs itself, its GitHub release download); rollback does only when
+each app's own git repository (and, for an app that ships release tarballs,
+APKs or installs itself, its GitHub release download); rollback does only when
 the earlier package isn't kept and has to be built or downloaded again. makepkg and pacman reach your mirrors
 when a build or an install needs a package you don't have.
 
@@ -42,6 +42,13 @@ How each app installs is in apps.json next to this program's folder:
                    (for an app that installs one version in place, such as
                    CodeGraph); its VERSION file says what's installed, and
                    rollback runs the earlier tag's script, online again
+  adb-apk          an Android app on the phone adb sees (or ANDROID_SERIAL):
+                   the tag's release APK, downloaded with gh when it is on
+                   GitHub (a private repository's needs the sign-in), kept,
+                   and installed with adb install -r, which keeps the app's
+                   data; rollback reinstalls the kept earlier APK with -d.
+                   It never uninstalls, so an APK signed with another key
+                   is refused and the app is left as it was
 """
 
 import json
@@ -599,8 +606,137 @@ class InstallScript:
         return []
 
 
+# ---------------------------------------------------------------- an Android app on the phone
+
+
+def adb():
+    return os.environ.get("NERDCULES_UPDATE_ADB", "adb").split()
+
+
+class AdbApk:
+    """An Android app: the tag's release APK, installed on the phone over adb with install -r, which replaces
+    the app and keeps its data. Every APK downloaded is kept, so rollback reinstalls the earlier one (with -d,
+    which a debug build allows) without going online. It never uninstalls: that would delete the app's data."""
+
+    def device(self):
+        """The serial of the phone to use: ANDROID_SERIAL, or the one device adb sees."""
+        if os.environ.get("ANDROID_SERIAL"):
+            return os.environ["ANDROID_SERIAL"]
+        out = run(adb() + ["devices"])
+        devices = [line.split("\t") for line in out.splitlines()[1:] if "\t" in line]
+        ready = [serial for serial, state in devices if state == "device"]
+        if len(ready) == 1:
+            return ready[0]
+        if len(ready) > 1:
+            raise UpdateError(f"adb sees {len(ready)} devices ({', '.join(ready)}); "
+                              f"set ANDROID_SERIAL to the phone's serial")
+        if any(state == "unauthorized" for _, state in devices):
+            raise UpdateError("the phone hasn't allowed this computer yet; allow USB debugging on the phone")
+        raise UpdateError("no phone connected over adb (adb connect HOST:PORT for wireless debugging)")
+
+    def installed(self, a, serial):
+        out = run(adb() + ["-s", serial, "shell", "dumpsys", "package", a["package"]], check=False)
+        m = re.search(r"^\s*versionName=(\S+)", out or "", re.M)
+        return m.group(1) if m else None
+
+    def folder(self, a):
+        return os.path.join(DATA, a["name"])
+
+    def apk(self, a, version):
+        return os.path.join(self.folder(a), f"{a['name']}-{version}.apk")
+
+    def check(self, a, channel):
+        if channel == "main":
+            return {"installed": None, "commit": None, "target": None, "available": False,
+                    "note": f"{a['name']} installs from its releases only; there's no main channel for it"}
+        label, _, tag = target_of(a, channel)
+        result = {"installed": None, "commit": None, "target": label, "available": False,
+                  "note": None if label else tag}
+        try:
+            serial = self.device()
+        except UpdateError as e:
+            result["note"] = str(e)
+            result["blocked"] = True
+            return result
+        version = result["installed"] = self.installed(a, serial)
+        if label:
+            result["available"] = version is None or parse("v" + version) is None or \
+                precedence(tag) > precedence("v" + version)
+        return result
+
+    def download(self, a, tag):
+        path = self.apk(a, tag[1:])
+        if os.path.isfile(path):
+            return path
+        web = a["repo"].removesuffix(".git")
+        url = a["asset"].format(repo=web, tag=tag, version=tag[1:])
+        print(f"Downloading {url}", flush=True)
+        os.makedirs(self.folder(a), exist_ok=True)
+        m = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)$", url)
+        if m:
+            # Through gh, signed in, since a private repository's assets need it (Tulia's does).
+            gh = os.environ.get("NERDCULES_UPDATE_GH", "gh").split()
+            run(gh + ["release", "download", m.group(2), "-R", m.group(1), "-p", m.group(3),
+                      "-O", path + ".part"])
+        else:
+            try:
+                with urllib.request.urlopen(url, timeout=120) as r, open(path + ".part", "wb") as f:
+                    shutil.copyfileobj(r, f)
+            except OSError as e:
+                raise UpdateError(f"couldn't download {url}: {e}")
+        os.replace(path + ".part", path)
+        return path
+
+    def put(self, a, serial, tag):
+        """Install the tag's APK on the phone, keeping the app's data."""
+        before = self.installed(a, serial)
+        path = self.download(a, tag)
+        flags = ["-r"]
+        if before and parse("v" + before) and precedence(tag) < precedence("v" + before):
+            flags.append("-d")  # going back to an older version
+        print(f"Installing {os.path.basename(path)} on {serial}", flush=True)
+        r = subprocess.run(adb() + ["-s", serial, "install", *flags, path], capture_output=True, text=True)
+        said = (r.stdout + r.stderr).strip()
+        if r.returncode != 0 or "Success" not in said:
+            if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in said:
+                raise UpdateError(f"the {a['name']} on the phone is signed with a different key than {tag}'s APK, "
+                                  f"so Android won't replace it. nerdcules-update won't uninstall it, which would "
+                                  f"delete its data; it is left as it was")
+            raise UpdateError(f"adb install failed (exit {r.returncode}): {said[-400:]}")
+        now = self.installed(a, serial)
+        if now != tag[1:]:
+            raise UpdateError(f"adb installed the APK, but the phone says {now or 'nothing'}, not {tag[1:]}")
+        return before
+
+    def install(self, a, ref):
+        if not parse(ref):
+            raise UpdateError(f"{a['name']} installs from its releases only; install a tag such as v1.2.0")
+        if ref not in remote_tags(a["repo"]):
+            raise UpdateError(f"{a['name']} has no tag {ref}; see nerdcules-update versions {a['name']}")
+        before = self.put(a, self.device(), ref)
+        if before and not history(a["name"]):
+            remember(a["name"], {"version": before, "ref": "v" + before, "folder": None})
+        remember(a["name"], {"version": ref[1:], "ref": ref, "folder": None})
+        return f"{a['name']} {ref[1:]} is installed on the phone."
+
+    def rollback(self, a):
+        installs = history(a["name"])
+        if len(installs) < 2:
+            raise UpdateError(f"no earlier version of {a['name']} was installed by nerdcules-update to go back to")
+        earlier = installs[-2]
+        self.put(a, self.device(), earlier["ref"])
+        forget_last(a["name"])
+        return f"{a['name']} is back at {earlier['version']} on the phone."
+
+    def kept(self, a):
+        folder = self.folder(a)
+        if not os.path.isdir(folder):
+            return []
+        return sorted(f for f in os.listdir(folder) if f.endswith(".apk"))
+
+
 KINDS = {"makepkg": Makepkg(), "fathom-update": FathomUpdate(), "release-tarball": ReleaseTarball(),
-         "install-script": InstallScript()}
+         "install-script": InstallScript(), "adb-apk": AdbApk()}
 
 
 def kind(a):

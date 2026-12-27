@@ -57,5 +57,11 @@
     "repo": "https://github.com/nerdcules/omarchy-halo.git",
     "kind": "fathom-update",
     "command": "halo"
+  },
+  "tulia": {
+    "repo": "https://github.com/nerdcules/tulia.git",
+    "kind": "adb-apk",
+    "package": "dev.tulia.launcher",
+    "asset": "{repo}/releases/download/{tag}/tulia-{version}.apk"
   }
 }

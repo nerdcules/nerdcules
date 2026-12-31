@@ -50,7 +50,7 @@ Details and the later run-time check are in the
 <img src="images/imara-logo.svg" alt="Imara's logo: an arch held by its keystone" width="96" height="96">
 
 **[github.com/nerdcules/Imara](https://github.com/nerdcules/Imara)**  
-Idea: mine · Written by: Claude, in Claude Code · 29 of 29 commits co-authored by Claude (counted 31 Dec 2026)
+Idea: mine · Written by: Claude, in Claude Code · 32 of 32 commits co-authored by Claude (counted 31 Dec 2026)
 
 *Imara* (Swahili): "strong, firm, stable." Finds places where code does the same job in several ways
 and some of them are wrong. In TypeScript, JavaScript, C# and Python it lists functions that exist
@@ -61,9 +61,9 @@ measured on open-source projects it had not seen, is in its
 Both are on the [releases page](https://github.com/nerdcules/Imara/releases), for Windows, Linux and Macs with an Apple chip.
 A [Claude Code skill](https://github.com/nerdcules/Imara#for-claude-code) lets Claude check its own changes for missed copies.
 
-[![Imara's live view in VS Code (made-up shop with three projects): a grid of files shows which ones repeat each other, two dashed squares mark copies with the old code, and a list names C# methods that can hang](images/imara-live.png)](https://github.com/nerdcules/Imara/tree/main/vscode)
+[![Imara's live view in VS Code (made-up shop with TypeScript, C# and Python): the steps of both checks, three copies that still have the old code, and a map of the folders that repeat each other](images/imara-live.png)](https://github.com/nerdcules/Imara/tree/main/vscode)
 
-*The live view of three projects, after one copy was repaired and two were not (made-up shop, real results).*
+*The live view of four projects in three languages, with three copies that a change missed (made-up shop, real results).*
 
 ## Fathom
 

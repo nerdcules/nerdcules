@@ -72,14 +72,18 @@ same files is refused by name. Linux, macOS and Windows share one ledger.
 <img src="images/imara-logo.svg" alt="Imara's logo: an arch held by its keystone" width="96" height="96">
 
 **[github.com/nerdcules/Imara](https://github.com/nerdcules/Imara)**  
-Idea: mine · Written by: Claude, in Claude Code · 23 of 23 commits co-authored by Claude (counted 31 Dec 2026)
+Idea: mine · Written by: Claude, in Claude Code · 24 of 24 commits co-authored by Claude (counted 31 Dec 2026)
 
 *Imara* (Swahili): "strong, firm, stable." Finds places where code does the same job in several ways
 and some of them are wrong. In TypeScript, JavaScript, C# and Python it lists functions that exist
 more than once, and tells you before you commit when a change reached only one of the copies. In C# it
 finds methods that run a program or download something in a way that can hang. How often it is right,
 measured on open-source projects it had not seen, is in its
-[README](https://github.com/nerdcules/Imara#limits).
+[README](https://github.com/nerdcules/Imara#limits). A VS Code extension draws all of this as you work.
+
+[![Imara's live view in VS Code (made-up shop): arches join repeated functions, and a dashed arch runs from a changed function to two copies with the old code](images/imara-live.png)](https://github.com/nerdcules/Imara/tree/main/vscode)
+
+*The live view after one copy was repaired and two were not (made-up shop, real results).*
 
 ## Fathom
 

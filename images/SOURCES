@@ -4,6 +4,8 @@ codegraph-graph-view.png     CodeGraph   codegraph/docs/images/obsidian-graph-vi
 codegraph-architecture.svg   CodeGraph   codegraph/docs/images/architecture.svg
 sankofa-radar.png            sankofa     docs/images/radar.png
 sankofa-map.png              sankofa     docs/images/map.png
+imara-logo.svg               Imara       assets/logo.svg
+imara-live.png               Imara       vscode/media/screenshot.png
 fathom-desktop.png           fathom      theme/preview.png
 fathom-start.jpg             fathom      start/preview.jpg
 fathom-deck.jpg              fathom      deck/preview.jpg

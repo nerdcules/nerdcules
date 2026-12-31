@@ -81,9 +81,9 @@ finds methods that run a program or download something in a way that can hang. H
 measured on open-source projects it had not seen, is in its
 [README](https://github.com/nerdcules/Imara#limits). A VS Code extension draws all of this as you work.
 
-[![Imara's live view in VS Code (made-up shop): arches join repeated functions, and a dashed arch runs from a changed function to two copies with the old code](images/imara-live.png)](https://github.com/nerdcules/Imara/tree/main/vscode)
+[![Imara's live view in VS Code (made-up C# shop): arches join repeated functions, and a dashed arch runs from a changed function to two copies with the old code](images/imara-live.png)](https://github.com/nerdcules/Imara/tree/main/vscode)
 
-*The live view after one copy was repaired and two were not (made-up shop, real results).*
+*The live view after one copy was repaired and two were not (made-up C# shop, real results).*
 
 ## Fathom
 

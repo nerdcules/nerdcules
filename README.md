@@ -12,6 +12,7 @@ A directory of my public projects: tools for AI coding assistants, and desktop a
 |---|---|---|---|
 | [CodeGraph](#codegraph) | Code graph MCP server: who calls this, what breaks if I change it, which tests guard it | C# | [![release](https://img.shields.io/github/v/release/nerdcules/CodeGraph?include_prereleases&label=)](https://github.com/nerdcules/CodeGraph/releases) |
 | [sankofa](#sankofa) | Shared memory and file locks for many AI coding sessions on one codebase | C# | [![release](https://img.shields.io/github/v/release/nerdcules/sankofa?include_prereleases&label=)](https://github.com/nerdcules/sankofa/releases) |
+| [Imara](#imara) | Finds repeated functions, changes that missed a copy, and C# methods that can hang | C# | – |
 | [Fathom](#fathom) | A Windows-inspired desktop layer for Omarchy, built for Docker, .NET and AI work | QML | [![release](https://img.shields.io/github/v/release/nerdcules/fathom?include_prereleases&label=)](https://github.com/nerdcules/fathom/releases) |
 | [o-rdp](#o-rdp) | Finds the PCs with Remote Desktop on your network and connects to them | C++ / Qt Quick | – |
 | [Snoopy](#snoopy) | What each app on a connected Android phone reads, and where it connects | C++ / Qt Quick | – |
@@ -65,6 +66,20 @@ same files is refused by name. Linux, macOS and Windows share one ledger.
 <td>Radar: what waits on you, what is open, who holds what</td>
 <td>Device map: every machine writing to the ledger</td>
 </tr></table>
+
+## Imara
+
+<img src="images/imara-logo.svg" alt="Imara's logo: an arch held by its keystone" width="96" height="96">
+
+**[github.com/nerdcules/Imara](https://github.com/nerdcules/Imara)**  
+Idea: mine · Written by: Claude, in Claude Code · 23 of 23 commits co-authored by Claude (counted 31 Dec 2026)
+
+*Imara* (Swahili): "strong, firm, stable." Finds places where code does the same job in several ways
+and some of them are wrong. In TypeScript, JavaScript, C# and Python it lists functions that exist
+more than once, and tells you before you commit when a change reached only one of the copies. In C# it
+finds methods that run a program or download something in a way that can hang. How often it is right,
+measured on open-source projects it had not seen, is in its
+[README](https://github.com/nerdcules/Imara#limits).
 
 ## Fathom
 

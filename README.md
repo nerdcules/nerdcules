@@ -12,7 +12,7 @@ A directory of my public projects: tools for AI coding assistants, and desktop a
 |---|---|---|---|
 | [CodeGraph](#codegraph) | Code graph MCP server: who calls this, what breaks if I change it, which tests guard it | C# | [![release](https://img.shields.io/github/v/release/nerdcules/CodeGraph?include_prereleases&label=)](https://github.com/nerdcules/CodeGraph/releases) |
 | [sankofa](#sankofa) | Shared memory and file locks for many AI coding sessions on one codebase | C# | [![release](https://img.shields.io/github/v/release/nerdcules/sankofa?include_prereleases&label=)](https://github.com/nerdcules/sankofa/releases) |
-| [Imara](#imara) | Finds repeated functions, changes that missed a copy, and C# methods that can hang | C# | – |
+| [Imara](#imara) | Finds repeated functions, changes that missed a copy, and C# methods that can hang | C# | [![release](https://img.shields.io/github/v/release/nerdcules/Imara?include_prereleases&label=)](https://github.com/nerdcules/Imara/releases) |
 | [Fathom](#fathom) | A Windows-inspired desktop layer for Omarchy, built for Docker, .NET and AI work | QML | [![release](https://img.shields.io/github/v/release/nerdcules/fathom?include_prereleases&label=)](https://github.com/nerdcules/fathom/releases) |
 | [o-rdp](#o-rdp) | Finds the PCs with Remote Desktop on your network and connects to them | C++ / Qt Quick | – |
 | [Snoopy](#snoopy) | What each app on a connected Android phone reads, and where it connects | C++ / Qt Quick | – |
@@ -72,7 +72,7 @@ same files is refused by name. Linux, macOS and Windows share one ledger.
 <img src="images/imara-logo.svg" alt="Imara's logo: an arch held by its keystone" width="96" height="96">
 
 **[github.com/nerdcules/Imara](https://github.com/nerdcules/Imara)**  
-Idea: mine · Written by: Claude, in Claude Code · 24 of 24 commits co-authored by Claude (counted 31 Dec 2026)
+Idea: mine · Written by: Claude, in Claude Code · 27 of 27 commits co-authored by Claude (counted 31 Dec 2026)
 
 *Imara* (Swahili): "strong, firm, stable." Finds places where code does the same job in several ways
 and some of them are wrong. In TypeScript, JavaScript, C# and Python it lists functions that exist
@@ -80,6 +80,7 @@ more than once, and tells you before you commit when a change reached only one o
 finds methods that run a program or download something in a way that can hang. How often it is right,
 measured on open-source projects it had not seen, is in its
 [README](https://github.com/nerdcules/Imara#limits). A VS Code extension draws all of this as you work.
+Both are on the [releases page](https://github.com/nerdcules/Imara/releases), for Windows, Linux and Macs with an Apple chip.
 
 [![Imara's live view in VS Code (made-up C# shop): arches join repeated functions, and a dashed arch runs from a changed function to two copies with the old code](images/imara-live.png)](https://github.com/nerdcules/Imara/tree/main/vscode)
 
